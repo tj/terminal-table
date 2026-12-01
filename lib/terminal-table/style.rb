@@ -68,6 +68,14 @@ module Terminal
       end
     end
     
+    class NoneBorder < AsciiBorder
+      def initialize
+        super
+        @top, @bottom, @left, @right = false, false, false, false
+        @data = { x: "", y: "", i: "" }
+      end
+    end
+
     class UnicodeBorder < Border
 
       ALLOWED_SEPARATOR_BORDER_STYLES = %i[
