@@ -170,7 +170,9 @@ module Terminal
 
     def render
       elaborate_rows unless @elaborated
-      @rows.map { |r| style.margin_left + r.render.rstrip }.join("\n")
+      rows = @rows
+      rows = rows.reject { |r| r.is_a?(Separator) && r.implicit } if style.border.is_a?(NoneBorder)
+      rows.map { |r| style.margin_left + r.render.rstrip.gsub(/[ \t]*\n/) { "\n" + style.margin_left } }.join("\n")
     end
     alias :to_s :render
 

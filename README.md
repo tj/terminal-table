@@ -320,6 +320,12 @@ Ascii borders are default, but can be explicitly set with:
 table.style = { :border => :ascii }
 ```
 
+### No Borders
+To remove all borders and separators:
+```
+table.style = { :border => :none }
+```
+
 ### Customizing Borders
 Inside the `UnicodeBorder` class, there are definitions for a variety of corner/intersection and divider types.
 

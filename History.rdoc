@@ -1,3 +1,11 @@
+4.1.0 / 2026-12-01
+==================
+
+- Add `border: :none` style to render a table without any borders.
+- Apply margin_left to every line of multiline cells.
+- Ignore OSC 8 hyperlinks when calculating cell width.
+- Split a cell's value into lines only once.
+
 4.0.0 / 2025-01-28
 ==================
 
