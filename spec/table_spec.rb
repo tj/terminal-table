@@ -64,6 +64,14 @@ module Terminal
       @table.column(1).should eq ['bar', 'big foo bar']
     end
 
+    it "should return an empty array when selecting a column out of range" do
+      @table << [1, 2]
+      @table << [3, 4]
+      @table.column(2).should eq []
+      @table.column(5).should eq []
+      @table.column(-1).should eq []
+    end
+
     it "should select columns when using hashes" do
       @table.headings = ['one', 'two']
       @table.rows = [[{ :value => 'a', :align => :left }, 1], ['b', 2], ['c', 3]]
