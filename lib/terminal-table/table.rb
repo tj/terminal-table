@@ -65,13 +65,12 @@ module Terminal
       array.map { |row|
         # for each cells in a row, find the column with index
         # just greater than the required one, and go back one.
-        index = col = 0
-        row.cells.each do |cell|
-          break if index > n
-          index += cell.colspan
-          col += 1
+        index = 0
+        cell = row.cells.find do |c|
+          index += c.colspan
+          index > n
         end
-        cell = row[col - 1]
+        cell = nil if n < 0
         cell && method ? cell.__send__(method) : cell
       }.compact
     end
