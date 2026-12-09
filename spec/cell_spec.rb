@@ -65,4 +65,24 @@ describe Terminal::Table do
     cell.value_for_column_width_recalc.should eq 'f|o|o'
     cell.render.should eq " f|o|o "
   end
+
+  it "should replace invalid UTF-8 byte sequences in lines" do
+    bad = "foo\xFFbar".dup.force_encoding("UTF-8")
+    cell = Cell.new :value => bad, :table => Terminal::Table.new, :index => 0
+    cell.lines.should eq ["foo\uFFFDbar"]
+  end
+
+  it "should transcode non-UTF-8 strings to UTF-8 in lines" do
+    latin1 = "caf\xE9".dup.force_encoding("ISO-8859-1")
+    cell = Cell.new :value => latin1, :table => Terminal::Table.new, :index => 0
+    cell.lines.should eq ["café"]
+  end
+
+  it "should provide a readable inspect representation" do
+    cell = Cell.new :value => 'foo', :alignment => :right, :table => Terminal::Table.new, :index => 1
+    cell.inspect.should include('Terminal::Table::Cell')
+    cell.inspect.should include('@alignment=:right')
+    cell.inspect.should include('@index=1')
+    cell.inspect.should include('@value="foo"')
+  end
 end

@@ -856,6 +856,98 @@ module Terminal
 | c    | 3     |
       EOF
     end
+
+    it "renders border: :none tables without implicit borders or separators" do
+      @table.style.border = :none
+      @table.title = 'Items'
+      @table.headings = ['name', 'value']
+      @table.rows = [['a', 1], ['b', 2]]
+      @table.render.should eq "    Items\n name  value\n a     1\n b     2"
+    end
+
+    it "supports adding a separator via add_row(:separator)" do
+      @table.add_row ['a', 1]
+      @table.add_row :separator
+      @table.add_row ['b', 2]
+      @table.render.should eq <<-EOF.deindent
+        +---+---+
+        | a | 1 |
+        +---+---+
+        | b | 2 |
+        +---+---+
+      EOF
+    end
+
+    it "ignores headings = nil without clearing existing headings" do
+      @table.headings = ['A', 'B']
+      @table.headings = nil
+      @table.rows = [[1, 2]]
+      @table.render.should eq <<-EOF.deindent
+        +---+---+
+        | A | B |
+        +---+---+
+        | 1 | 2 |
+        +---+---+
+      EOF
+    end
+
+    it "handles nil and empty string cell values" do
+      @table.rows = [[nil, '', 'x'], ['a', 'b', nil]]
+      @table.render.should eq <<-EOF.deindent
+        +---+---+---+
+        |   |   | x |
+        | a | b |   |
+        +---+---+---+
+      EOF
+    end
+
+    it "handles ragged rows with differing column counts" do
+      @table.rows = [['a'], ['b', 'c', 'd']]
+      @table.number_of_columns.should eq 3
+      @table.column(0).should eq ['a', 'b']
+      @table.column(2).should eq ['d']
+      @table.render.should eq <<-EOF.deindent
+        +-----------+
+        | a |
+        | b | c | d |
+        +---+---+---+
+      EOF
+    end
+
+    it "applies margin_left to every line of multiline cells" do
+      @table.style = { :margin_left => '  ' }
+      @table.rows = [["line1\nline2", "ok"]]
+      @table.render.should eq [
+        "  +-------+----+",
+        "  | line1 | ok |",
+        "  | line2 |    |",
+        "  +-------+----+"
+      ].join("\n")
+    end
+
+    it "handles multiline cells with colspan" do
+      @table.rows = [
+        [{ :value => "hello\nworld!", :colspan => 2, :alignment => :center }],
+        ['a', 'b']
+      ]
+      @table.render.should eq <<-EOF.deindent
+        +--------+
+        | hello  |
+        | world! |
+        | a  | b |
+        +----+---+
+      EOF
+    end
+
+    it "distributes extra width across columns when style.width is set with colspans" do
+      @table.style = { :width => 25 }
+      @table.rows = [
+        [{ :value => "span", :colspan => 2, :alignment => :center }, "end"],
+        ["a", "b", "c"]
+      ]
+      lines = @table.render.split("\n")
+      lines.each { |line| line.length.should eq 25 }
+    end
     
   end
 end
