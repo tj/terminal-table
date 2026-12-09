@@ -458,6 +458,10 @@ module Terminal
         allow(table_two).to receive(:rows).and_return([])
         table_one.should_not eq table_two
       end
+
+      it "should return false for objects that are not tables" do
+        (Table.new == Object.new).should be(false)
+      end
     end
 
     describe "after render" do
