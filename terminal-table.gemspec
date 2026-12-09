@@ -15,6 +15,7 @@ Gem::Specification.new do |spec|
 
   spec.files         = `git ls-files -z lib History.rdoc LICENSE.txt README.md`.split("\x0")
   spec.require_paths = ["lib"]
+  spec.required_ruby_version = ">= 2.4"
 
   spec.add_development_dependency "bundler", "~> 2"
   spec.add_development_dependency "rake", "~> 13.0"
