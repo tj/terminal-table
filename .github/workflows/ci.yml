@@ -1,10 +1,36 @@
 name: CI
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [master]
+  pull_request: {}
+  workflow_dispatch: {}
 
 jobs:
-  test:
+  matrix:
     if: "!contains(github.event.head_commit.message, 'ci skip')"
+    runs-on: ubuntu-latest
+    outputs:
+      ruby: ${{ steps.versions.outputs.ruby }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: versions
+        run: |
+          ruby -rjson -ropen-uri -e '
+            spec = Gem::Specification.load("terminal-table.gemspec")
+            req = spec.required_ruby_version
+            data = JSON.parse(URI.open("https://raw.githubusercontent.com/ruby/setup-ruby/master/ruby-builder-versions.json").read)
+            minors = data.fetch("ruby")
+              .grep(/\A\d+\.\d+\.\d+\z/)
+              .map { |v| v.split(".")[0, 2].join(".") }
+              .uniq
+              .select { |v| req.satisfied_by?(Gem::Version.new("#{v}.0")) }
+              .sort_by { |v| Gem::Version.new(v) }
+            minors << "head"
+            File.open(ENV["GITHUB_OUTPUT"], "a") { |f| f.puts "ruby=#{minors.to_json}" }
+          '
 
+  test:
+    needs: matrix
     continue-on-error: ${{ endsWith(matrix.ruby, 'head') || matrix.ruby == 'debug' }}
 
     strategy:
@@ -12,7 +38,7 @@ jobs:
 
       matrix:
         os: [ubuntu]
-        ruby: [2.4, 2.5, 2.6, 2.7, '3.0', 3.1, 3.2, 3.3, 3.4]
+        ruby: ${{ fromJson(needs.matrix.outputs.ruby) }}
 
     runs-on: ${{ matrix.os }}-latest
 
