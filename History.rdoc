@@ -1,3 +1,9 @@
+Unreleased
+==========
+
+- Tables changed through their setters after rendering no longer reuse stale
+  rows.
+
 4.1.0 / 2026-12-01
 ==================
 

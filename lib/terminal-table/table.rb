@@ -11,6 +11,7 @@ module Terminal
 
     def initialize options = {}, &block
       @elaborated = false
+      @elaborated_rows = []
       @headings = []
       @rows = []
       @column_widths = []
@@ -21,6 +22,13 @@ module Terminal
       yield_or_eval(&block) if block
 
       style.on_change(:width) { require_column_widths_recalc }
+      style.on_change(:border) do
+        require_column_widths_recalc
+        invalidate_elaboration
+      end
+      [:all_separators, :border_top, :border_bottom].each do |attr|
+        style.on_change(attr) { invalidate_elaboration }
+      end
     end
 
     ##
@@ -37,6 +45,7 @@ module Terminal
     # Add a row.
 
     def add_row array
+      invalidate_elaboration
       row = array == :separator ? Separator.new(self) : Row.new(self, array)
       @rows << row
       require_column_widths_recalc unless row.is_a?(Separator)
@@ -47,6 +56,7 @@ module Terminal
     # Add a separator.
 
     def add_separator(border_type: :div)
+      invalidate_elaboration
       @rows << Separator.new(self, border_type: border_type)
     end
 
@@ -111,6 +121,7 @@ module Terminal
       return if arrays.nil?
   
       arrays = [arrays] unless arrays.first.is_a?(Array)
+      invalidate_elaboration
       @headings = arrays.map do |array|
         row = Row.new(self, array)
         require_column_widths_recalc
@@ -160,8 +171,9 @@ module Terminal
         end
       end
       
+      @elaborated_rows = buffer
       @elaborated = true
-      @rows = buffer
+      buffer
     end
 
     ##
@@ -169,7 +181,7 @@ module Terminal
 
     def render
       elaborate_rows unless @elaborated
-      rows = @rows
+      rows = @elaborated_rows
       rows = rows.reject { |r| r.is_a?(Separator) && r.implicit } if style.border.is_a?(NoneBorder)
       rows.map { |r| style.margin_left + r.render.rstrip.gsub(/[ \t]*\n/) { "\n" + style.margin_left } }.join("\n")
     end
@@ -183,11 +195,13 @@ module Terminal
     end
 
     def rows= array
+      invalidate_elaboration
       @rows = []
       array.each { |arr| self << arr }
     end
 
     def style=(options)
+      invalidate_elaboration
       style.apply options
     end
 
@@ -196,6 +210,7 @@ module Terminal
     end
 
     def title=(title)
+      invalidate_elaboration
       @title = title
       require_column_widths_recalc
     end
@@ -211,6 +226,10 @@ module Terminal
     end
 
     private
+
+    def invalidate_elaboration
+      @elaborated = false
+    end
 
     def columns_width
       column_widths.inject(0) { |s, i| s + i + cell_spacing } + style.border_y_width

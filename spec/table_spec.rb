@@ -460,6 +460,85 @@ module Terminal
       end
     end
 
+    describe "after render" do
+      it "renders new rows when rows are replaced" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.rows = [[3, 4]]
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 3 | 4 |
+          +---+---+
+        EOF
+      end
+
+      it "renders rows added after a render" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.add_row [3, 4]
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 1 | 2 |
+          | 3 | 4 |
+          +---+---+
+        EOF
+      end
+
+      it "renders headings and a title set after a render" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.headings = ["A", "B"]
+        @table.title = "T"
+        @table.render.should eq <<-EOF.deindent
+          +-------+
+          |   T   |
+          +---+---+
+          | A | B |
+          +---+---+
+          | 1 | 2 |
+          +---+---+
+        EOF
+      end
+
+      it "renders a separator and a row added after a render" do
+        @table.rows = [[1, 2], [3, 4]]
+        @table.render
+        @table.add_separator
+        @table.add_row [5, 6]
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 1 | 2 |
+          | 3 | 4 |
+          +---+---+
+          | 5 | 6 |
+          +---+---+
+        EOF
+      end
+
+      it "renders separators enabled through the style after a render" do
+        @table.rows = [[1, 2], [3, 4]]
+        @table.render
+        @table.style.all_separators = true
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 1 | 2 |
+          +---+---+
+          | 3 | 4 |
+          +---+---+
+        EOF
+      end
+
+      it "renders a border removed through the style after a render" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.style.border_top = false
+        @table.render.should eq <<-EOF.deindent
+          | 1 | 2 |
+          +---+---+
+        EOF
+      end
+    end
+
     it "should handle colspan inside heading" do
       @table.headings = ['one', { :value => 'two', :alignment => :center, :colspan => 2}]
       @table.rows = [['a', 1, 2], ['b', 3, 4], ['c', 3, 4]]
