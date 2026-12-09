@@ -873,6 +873,63 @@ module Terminal
        EOF
     end
 
+    it "renders unicode borders without left and right outer edges" do
+      @table.style = { :border_left => false, :border_right => false }
+      @table.headings = ['name', 'value']
+      @table.rows = [['a', 1], ['b', 2]]
+      @table.render.should eq <<-EOF.chomp
+──────┬───────
+ name │ value
+══════╪═══════
+ a    │ 1
+ b    │ 2
+──────┴───────
+      EOF
+    end
+
+    it "raises ArgumentError for an invalid unicode separator border_type" do
+      @table.add_row ['a', 1]
+      @table.add_separator(border_type: :not_a_real_style)
+      @table.add_row ['b', 2]
+      lambda { @table.render }.should raise_error(ArgumentError, /Border type is :not_a_real_style/)
+    end
+
+    it "renders dash and dot unicode separator variants" do
+      @table.add_row ['a', 1]
+      @table.add_separator(border_type: :dash)
+      @table.add_row ['b', 2]
+      @table.add_separator(border_type: :dot3)
+      @table.add_row ['c', 3]
+      @table.add_separator(border_type: :thick_dot4)
+      @table.add_row ['d', 4]
+      @table.render.should eq <<-EOF.deindent
+        ┌───┬───┐
+        │ a │ 1 │
+        ├╌╌╌┼╌╌╌┤
+        │ b │ 2 │
+        ├┄┄┄┼┄┄┄┤
+        │ c │ 3 │
+        ┝┉┉┉┿┉┉┉┥
+        │ d │ 4 │
+        └───┴───┘
+      EOF
+    end
+
+    it "aligns wide CJK characters with ANSI colors and center/right alignment" do
+      @table.headings = ['項目', '値']
+      @table.rows = [
+        [{ :value => "\e[32m日本\e[0m", :alignment => :center }, { :value => 10, :alignment => :right }],
+        [{ :value => "a", :alignment => :right }, { :value => "\e[31m語\e[0m", :alignment => :center }]
+      ]
+      @table.render.should eq <<-EOF.deindent
+        ┌──────┬────┐
+        │ 項目 │ 値 │
+        ╞══════╪════╡
+        │ \e[32m日本\e[0m │ 10 │
+        │    a │ \e[31m語\e[0m │
+        └──────┴────┘
+      EOF
+    end
     
   end
 end
