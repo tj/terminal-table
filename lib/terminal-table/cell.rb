@@ -54,11 +54,11 @@ module Terminal
       ##
       # Render the cell.
 
-      def render(line = 0)
+      def render(line = 0, column_widths: nil)
         left = " " * @table.style.padding_left
         right = " " * @table.style.padding_right
         display_width = Unicode::DisplayWidth.of(Util::ansi_escape(lines[line]))
-        render_width = lines[line].to_s.size - display_width + width
+        render_width = lines[line].to_s.size - display_width + width(column_widths: column_widths)
         align("#{left}#{lines[line]}#{right}", alignment, render_width + @table.cell_padding)
       end
       alias :to_s :render
@@ -74,10 +74,11 @@ module Terminal
       ##
       # Returns the width of this cell
 
-      def width
+      def width(column_widths: nil)
         padding = (colspan - 1) * @table.cell_spacing
-        inner_width = (1..@colspan).to_a.inject(0) do |w, counter|
-          w + @table.column_width(@index + counter - 1)
+        inner_width = (0...@colspan).inject(0) do |w, offset|
+          col_width = column_widths ? (column_widths[@index + offset] || 0) : @table.column_width(@index + offset)
+          w + col_width
         end
         inner_width + padding
       end
