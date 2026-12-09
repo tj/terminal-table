@@ -171,6 +171,8 @@ module Terminal
     def == other
       if other.respond_to? :render and other.respond_to? :rows
         self.headings == other.headings and self.rows == other.rows
+      else
+        false
       end
     end
 
