@@ -729,6 +729,33 @@ module Terminal
       EOF
      end
 
+    it "preserves elaborated separator changes across renders until the table changes" do
+      @table.style = { all_separators: true }
+      @table.rows = [['rat', 1], ['cat', 2]]
+      rows = @table.elaborate_rows
+      rows[2].border_type = :heavy
+      expected = <<-EOF.deindent
+        ┌─────┬───┐
+        │ rat │ 1 │
+        ┝━━━━━┿━━━┥
+        │ cat │ 2 │
+        └─────┴───┘
+      EOF
+      @table.render.should eq expected
+      @table.render.should eq expected
+
+      @table.add_row ['dog', 3]
+      @table.render.should eq <<-EOF.deindent
+        ┌─────┬───┐
+        │ rat │ 1 │
+        ├─────┼───┤
+        │ cat │ 2 │
+        ├─────┼───┤
+        │ dog │ 3 │
+        └─────┴───┘
+      EOF
+    end
+
     it "should be able manually specify separator borders" do
       @table.style = { border: :unicode_round }
       @table.title = 'Animals'

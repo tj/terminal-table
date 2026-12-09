@@ -460,6 +460,123 @@ module Terminal
       end
     end
 
+    describe "after render" do
+      it "renders new rows when rows are replaced" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.rows = [[3, 4]]
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 3 | 4 |
+          +---+---+
+        EOF
+      end
+
+      it "renders rows added after a render" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.add_row [3, 4]
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 1 | 2 |
+          | 3 | 4 |
+          +---+---+
+        EOF
+      end
+
+      it "renders headings and a title set after a render" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.headings = ["A", "B"]
+        @table.title = "T"
+        @table.render.should eq <<-EOF.deindent
+          +-------+
+          |   T   |
+          +---+---+
+          | A | B |
+          +---+---+
+          | 1 | 2 |
+          +---+---+
+        EOF
+      end
+
+      it "renders a separator and a row added after a render" do
+        @table.rows = [[1, 2], [3, 4]]
+        @table.render
+        @table.add_separator
+        @table.add_row [5, 6]
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 1 | 2 |
+          | 3 | 4 |
+          +---+---+
+          | 5 | 6 |
+          +---+---+
+        EOF
+      end
+
+      it "renders separators enabled through the style after a render" do
+        @table.rows = [[1, 2], [3, 4]]
+        @table.render
+        @table.style.all_separators = true
+        @table.render.should eq <<-EOF.deindent
+          +---+---+
+          | 1 | 2 |
+          +---+---+
+          | 3 | 4 |
+          +---+---+
+        EOF
+      end
+
+      it "renders a border removed through the style after a render" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.style.border_top = false
+        @table.render.should eq <<-EOF.deindent
+          | 1 | 2 |
+          +---+---+
+        EOF
+      end
+
+      it "renders a border mutated directly on style.border after a render" do
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.style.border.top = false
+        @table.render.should eq <<-EOF.deindent
+          | 1 | 2 |
+          +---+---+
+        EOF
+      end
+
+      it "recalculates column widths when padding changes after a render" do
+        @table.rows = [[{ value: "abcdef", colspan: 2 }], ["a", "b"]]
+        @table.render
+        @table.style.padding_left = 3
+        @table.render.should eq <<-EOF.deindent
+          +-----------+
+          |   abcdef  |
+          |   a |   b |
+          +-----+-----+
+        EOF
+      end
+
+      it "does not retain stale column widths when column count shrinks" do
+        @table.rows = [["aaa", "bbb", "ccc"]]
+        @table.render
+        @table.column_width(2).should eq 3
+        @table.rows = [["a", "b"]]
+        @table.column_width(2).should eq 0
+      end
+
+      it "keeps Table#rows unchanged after render with title and headings" do
+        @table.title = "Title"
+        @table.headings = ["A", "B"]
+        @table.rows = [[1, 2]]
+        @table.render
+        @table.rows.size.should eq 1
+      end
+    end
+
     it "should handle colspan inside heading" do
       @table.headings = ['one', { :value => 'two', :alignment => :center, :colspan => 2}]
       @table.rows = [['a', 1, 2], ['b', 3, 4], ['c', 3, 4]]

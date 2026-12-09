@@ -35,11 +35,11 @@ module Terminal
         cells.map { |c| c.lines.count }.max || 0
       end
 
-      def render
+      def render(column_widths: nil)
         vleft, vcenter, vright = @table.style.vertical
-        (0...height).to_a.map do |line|
+        (0...height).map do |line|
           vleft + cells.map do |cell|
-            cell.render(line)
+            cell.render(line, column_widths: column_widths)
           end.join(vcenter) + vright
         end.join("\n")
       end

@@ -10,17 +10,15 @@ module Terminal
     # Generates a ASCII/Unicode table with the given _options_.
 
     def initialize options = {}, &block
-      @elaborated = false
+      @elaborated_rows = nil
+      @elaboration_key = nil
       @headings = []
       @rows = []
-      @column_widths = []
       self.style = options.fetch :style, {}
       self.headings = options.fetch :headings, []
       self.rows = options.fetch :rows, []
       self.title = options.fetch :title, nil
       yield_or_eval(&block) if block
-
-      style.on_change(:width) { require_column_widths_recalc }
     end
 
     ##
@@ -39,7 +37,6 @@ module Terminal
     def add_row array
       row = array == :separator ? Separator.new(self) : Row.new(self, array)
       @rows << row
-      require_column_widths_recalc unless row.is_a?(Separator)
     end
     alias :<< :add_row
 
@@ -112,9 +109,7 @@ module Terminal
   
       arrays = [arrays] unless arrays.first.is_a?(Array)
       @headings = arrays.map do |array|
-        row = Row.new(self, array)
-        require_column_widths_recalc
-        row
+        Row.new(self, array)
       end
     end
 
@@ -125,7 +120,63 @@ module Terminal
     # before the String is built.
 
     def elaborate_rows
+      @elaboration_key = elaboration_key
+      @elaborated_rows = build_elaborated_rows
+    end
 
+    ##
+    # Render the table.
+
+    def render
+      rows = if @elaborated_rows && @elaboration_key == elaboration_key
+               @elaborated_rows
+             else
+               @elaborated_rows = @elaboration_key = nil
+               build_elaborated_rows
+             end
+      rows = rows.reject { |r| r.is_a?(Separator) && r.implicit } if style.border.is_a?(NoneBorder)
+      widths = column_widths
+      rows.map { |r| style.margin_left + r.render(column_widths: widths).rstrip.gsub(/[ \t]*\n/) { "\n" + style.margin_left } }.join("\n")
+    end
+    alias :to_s :render
+
+    ##
+    # Return rows without separator rows.
+
+    def rows
+      @rows.reject { |row| row.is_a? Separator }
+    end
+
+    def rows= array
+      @rows = []
+      array.each { |arr| self << arr }
+    end
+
+    def style=(options)
+      style.apply options
+    end
+
+    def style
+      @style ||= Style.new
+    end
+
+    def title=(title)
+      @title = title
+    end
+
+    ##
+    # Check if _other_ is equal to self. _other_ is considered equal
+    # if it contains the same headings and rows.
+
+    def == other
+      if other.respond_to? :render and other.respond_to? :rows
+        self.headings == other.headings and self.rows == other.rows
+      end
+    end
+
+    private
+
+    def build_elaborated_rows
       buffer = style.border_top ? [Separator.new(self, border_type: :top, implicit: true)] : []
       unless @title.nil?
         buffer << Row.new(self, [title_cell_options])
@@ -159,72 +210,28 @@ module Terminal
           r.save_adjacent_rows(prev_row, next_row)
         end
       end
-      
-      @elaborated = true
-      @rows = buffer
+
+      buffer
     end
 
-    ##
-    # Render the table.
-
-    def render
-      elaborate_rows unless @elaborated
-      rows = @rows
-      rows = rows.reject { |r| r.is_a?(Separator) && r.implicit } if style.border.is_a?(NoneBorder)
-      rows.map { |r| style.margin_left + r.render.rstrip.gsub(/[ \t]*\n/) { "\n" + style.margin_left } }.join("\n")
+    def elaboration_key
+      [@rows.dup, @headings.dup, @title, style.border, style.border_top, style.border_bottom, style.all_separators]
     end
-    alias :to_s :render
-
-    ##
-    # Return rows without separator rows.
-
-    def rows
-      @rows.reject { |row| row.is_a? Separator }
-    end
-
-    def rows= array
-      @rows = []
-      array.each { |arr| self << arr }
-    end
-
-    def style=(options)
-      style.apply options
-    end
-
-    def style
-      @style ||= Style.new
-    end
-
-    def title=(title)
-      @title = title
-      require_column_widths_recalc
-    end
-
-    ##
-    # Check if _other_ is equal to self. _other_ is considered equal
-    # if it contains the same headings and rows.
-
-    def == other
-      if other.respond_to? :render and other.respond_to? :rows
-        self.headings == other.headings and self.rows == other.rows
-      end
-    end
-
-    private
 
     def columns_width
       column_widths.inject(0) { |s, i| s + i + cell_spacing } + style.border_y_width
     end
 
-    def recalc_column_widths
-      @require_column_widths_recalc = false
+    def column_widths
       n_cols = number_of_columns
       space_width = cell_spacing
-      return if n_cols == 0
+      return [] if n_cols == 0
+
+      widths = []
 
       # prepare rows
       all_rows = headings_with_rows
-      all_rows << Row.new(self, [title_cell_options]) unless @title.nil?
+      all_rows << Row.new(self, [title_cell_options(n_cols)]) unless @title.nil?
 
       # DP states, dp[colspan][index][split_offset] => column_width.
       dp = []
@@ -283,7 +290,7 @@ module Terminal
 
       resolve = lambda do |colspan, full_width, index = 0|
         # stop if reaches the bottom level.
-        return @column_widths[index] = full_width if colspan == 1
+        return widths[index] = full_width if colspan == 1
 
         # choose best split offset for partition, or second best result
         # if first one is not dividable.
@@ -341,6 +348,7 @@ module Terminal
       end
 
       resolve.call(n_cols, full_width)
+      widths
     end
 
     ##
@@ -359,17 +367,8 @@ module Terminal
       end
     end
 
-    def title_cell_options
-      {:value => @title, :alignment => :center, :colspan => number_of_columns}
-    end
-
-    def require_column_widths_recalc
-      @require_column_widths_recalc = true
-    end
-
-    def column_widths
-      recalc_column_widths if @require_column_widths_recalc
-      @column_widths
+    def title_cell_options(n_cols = number_of_columns)
+      {:value => @title, :alignment => :center, :colspan => n_cols}
     end
   end
 end

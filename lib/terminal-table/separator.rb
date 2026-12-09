@@ -22,15 +22,16 @@ module Terminal
       attr_accessor :border_type
       attr_reader :implicit
       
-      def render
+      def render(column_widths: nil)
         left_edge, ctrflat, ctrud, right_edge, ctrdn, ctrup = @table.style.horizontal(border_type)
         
         prev_crossings = @prevrow.respond_to?(:crossings) ? @prevrow.crossings : []
         next_crossings = @nextrow.respond_to?(:crossings) ? @nextrow.crossings : []
         rval = [left_edge]
-        numcols = @table.number_of_columns
+        numcols = column_widths ? column_widths.length : @table.number_of_columns
         (0...numcols).each do |idx|
-          rval << ctrflat * (@table.column_width(idx) + @table.cell_padding)
+          col_width = column_widths ? (column_widths[idx] || 0) : @table.column_width(idx)
+          rval << ctrflat * (col_width + @table.cell_padding)
           pcinc = prev_crossings.include?(idx+1)
           ncinc = next_crossings.include?(idx+1)
           border_center = if pcinc && ncinc
