@@ -910,11 +910,26 @@ module Terminal
       @table.number_of_columns.should eq 3
       @table.column(0).should eq ['a', 'b']
       @table.column(2).should eq ['d']
+      # A row shorter than the widest row is padded with empty cells so the
+      # table stays rectangular and the borders line up.
       @table.render.should eq <<-EOF.deindent
-        +-----------+
-        | a |
+        +---+---+---+
+        | a |   |   |
         | b | c | d |
         +---+---+---+
+      EOF
+    end
+
+    it "pads a short trailing row so the bottom border lines up" do
+      @table.headings = %w[name qty price]
+      @table.rows = [%w[apple 3 1.50], %w[pear 2]]
+      @table.render.should eq <<-EOF.deindent
+        +-------+-----+-------+
+        | name  | qty | price |
+        +-------+-----+-------+
+        | apple | 3   | 1.50  |
+        | pear  | 2   |       |
+        +-------+-----+-------+
       EOF
     end
 

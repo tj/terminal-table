@@ -21,7 +21,13 @@ module Terminal
 
       attr_accessor :border_type
       attr_reader :implicit
-      
+
+      # Separators have no cells of their own and must never be padded to the
+      # table width (that is only meaningful for content rows).
+      def padded_cells
+        @cells
+      end
+
       def render(column_widths: nil)
         left_edge, ctrflat, ctrud, right_edge, ctrdn, ctrup = @table.style.horizontal(border_type)
         

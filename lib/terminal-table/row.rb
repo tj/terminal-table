@@ -38,7 +38,7 @@ module Terminal
       def render(column_widths: nil)
         vleft, vcenter, vright = @table.style.vertical
         (0...height).map do |line|
-          vleft + cells.map do |cell|
+          vleft + padded_cells.map do |cell|
             cell.render(line, column_widths: column_widths)
           end.join(vcenter) + vright
         end.join("\n")
@@ -46,6 +46,18 @@ module Terminal
 
       def number_of_columns
         @cells.collect(&:colspan).inject(0, &:+)
+      end
+
+      # Cells padded on the right with empty cells so that the row spans the
+      # full width of the table. Without this, a row with fewer cells than the
+      # widest row leaves the table non-rectangular and misaligns the borders.
+      def padded_cells
+        missing = @table.number_of_columns - number_of_columns
+        return @cells if missing <= 0
+        index = number_of_columns
+        @cells + Array.new(missing) do |offset|
+          Cell.new(:value => nil, :index => index + offset, :table => @table)
+        end
       end
 
       # used to find indices where we have table '+' crossings.
@@ -57,7 +69,7 @@ module Terminal
       # we only care about "+/T" style crossings.
       def crossings
         idx = 0
-        @cells[0...-1].map { |c| idx += c.colspan } 
+        padded_cells[0...-1].map { |c| idx += c.colspan }
       end
       
     end
