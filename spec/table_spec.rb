@@ -905,6 +905,34 @@ module Terminal
       EOF
     end
 
+    it "renders borders for rows with only empty cells" do
+      @table.headings = ['', nil]
+      @table.rows = [['a', 'b'], ['', ''], [nil, nil], ["\n", ''], [{ :value => '', :colspan => 2 }]]
+      @table.render.should eq <<-EOF.deindent
+        +---+---+
+        |   |   |
+        +---+---+
+        | a | b |
+        |   |   |
+        |   |   |
+        |   |   |
+        |       |
+        +-------+
+      EOF
+    end
+
+    it "renders rows with only empty cells in a markdown table" do
+      @table.style = { :border => :markdown }
+      @table.headings = ['x', 'y']
+      @table.rows = [['', ''], ['a', 'b']]
+      @table.render.should eq <<-EOF.deindent
+        | x | y |
+        |---|---|
+        |   |   |
+        | a | b |
+      EOF
+    end
+
     it "handles ragged rows with differing column counts" do
       @table.rows = [['a'], ['b', 'c', 'd']]
       @table.number_of_columns.should eq 3
