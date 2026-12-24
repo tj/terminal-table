@@ -48,7 +48,8 @@ module Terminal
         val.public_send(positions[position], length)
       end
       def lines
-        @lines ||= @value.to_s.encode("utf-8", invalid: :replace).split(/\n/)
+        # An empty value still takes up one line, or a row of them would have no borders.
+        @lines ||= @value.to_s.encode("utf-8", invalid: :replace).split(/\n/).tap { |l| l << "" if l.empty? }
       end
 
       ##
