@@ -833,6 +833,22 @@ module Terminal
       EOF
     end
 
+    it "should have the given width when side borders are hidden" do
+      [[true, true], [false, true], [true, false], [false, false]].each do |left, right|
+        [:ascii, :unicode, :markdown].each do |border|
+          table = Table.new :rows => [['a', 'b'], ['c', 'd']]
+          table.style = { :border => border, :width => 40, :border_left => left, :border_right => right, :alignment => :right, :padding_right => 0 }
+          table.render.lines.map { |line| line.chomp.size }.uniq.should eq [40]
+        end
+      end
+    end
+
+    it "should allow a width with empty columns and no padding" do
+      @table.style = { :width => 20, :padding_left => 0, :padding_right => 0 }
+      @table.rows = [['a', '', '']]
+      @table.render.lines.map { |line| line.chomp.size }.uniq.should eq [20]
+    end
+
     it "should allow to not generate left and right border" do
       @table.style = { :border_left => false, :border_right => false }
       @table.headings = ['name', 'value']

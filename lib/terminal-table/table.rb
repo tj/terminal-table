@@ -294,11 +294,10 @@ module Terminal
         # stop if reaches the bottom level.
         return widths[index] = full_width if colspan == 1
 
-        # choose best split offset for partition, or second best result
-        # if first one is not dividable.
+        # choose best split offset for partition, skipping the results that
+        # don't divide it (0 is the fake cell, colspan is a single column).
         candidate_offsets = dp[colspan][index].collect(&:last).flatten
-        offset = candidate_offsets[0]
-        offset = candidate_offsets[1] if offset == colspan
+        offset = candidate_offsets.find { |o| o.between?(1, colspan - 1) }
 
         # prepare for next round.
         left_colspan = offset
@@ -341,7 +340,10 @@ module Terminal
 
       full_width = dp[n_cols][0].keys.first
       unless style.width.nil?
-        new_width = style.width - space_width - style.border_y_width
+        # the left and right border may be hidden.
+        left_border, _, right_border = style.vertical
+        borders_width = Util::ansi_escape(left_border + right_border).length
+        new_width = style.width - cell_padding - borders_width
         if new_width < full_width
           raise "Table width exceeds wanted width " +
                 "of #{style.width} characters."
