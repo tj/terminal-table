@@ -225,7 +225,7 @@ module Terminal
     end
 
     def column_widths
-      n_cols = number_of_columns
+      n_cols = rendered_columns
       space_width = cell_spacing
       return [] if n_cols == 0
 
@@ -369,7 +369,15 @@ module Terminal
       end
     end
 
-    def title_cell_options(n_cols = number_of_columns)
+    ##
+    # Return the number of columns, or 1 if there is only a title.
+
+    def rendered_columns
+      n_cols = number_of_columns
+      n_cols.zero? && !@title.nil? ? 1 : n_cols
+    end
+
+    def title_cell_options(n_cols = rendered_columns)
       {:value => @title, :alignment => :center, :colspan => n_cols}
     end
   end

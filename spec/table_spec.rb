@@ -112,6 +112,27 @@ module Terminal
       EOF
     end
 
+    it "should render a title without headings or rows" do
+      @table.title = 'Results'
+      @table.render.should eq <<-EOF.deindent
+        +---------+
+        | Results |
+        +---------+
+        +---------+
+      EOF
+    end
+
+    it "should render a title without headings or rows in the given width" do
+      @table.title = 'Results'
+      @table.style = { :width => 15 }
+      @table.render.should eq <<-EOF.deindent
+        +-------------+
+        |   Results   |
+        +-------------+
+        +-------------+
+      EOF
+    end
+
     it "should render properly" do
       @table.headings = ['Char', 'Num']
       @table << ['a', 1]
