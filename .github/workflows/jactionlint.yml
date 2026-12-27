@@ -20,4 +20,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: jdx/jactionlint@78d575f30adb2ba976bff105df28d1c152f2b14e # v2.7.1
+      - uses: jdx/jactionlint@e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5 # v3.1.0
