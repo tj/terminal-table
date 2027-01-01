@@ -192,15 +192,13 @@ module Terminal
       end
       if style.all_separators
         @rows.each_with_index do |row, idx|
-          # last separator is bottom, others are :div
-          border_type = (idx == @rows.size - 1) ? :bot : :div
+          buffer << Separator.new(self, border_type: :div, implicit: true) if idx > 0
           buffer << row
-          buffer << Separator.new(self, border_type: border_type, implicit: true)
         end
       else
         buffer += @rows
-        buffer << Separator.new(self, border_type: :bot, implicit: true) if style.border_bottom
       end
+      buffer << Separator.new(self, border_type: :bot, implicit: true) if style.border_bottom
 
       # After all implicit Separators are inserted we need to save off the
       # adjacent rows so that we can decide what type of intersections to use

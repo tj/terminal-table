@@ -791,6 +791,28 @@ module Terminal
       EOF
     end
 
+    it "should render a table with all separators and no bottom border" do
+      @table.style = {:all_separators => true, :border_bottom => false}
+      @table.headings = ['name', 'value']
+      @table.rows = [['a', 1], ['b', 2]]
+      @table.render.should eq <<-EOF.deindent
+        +------+-------+
+        | name | value |
+        +------+-------+
+        | a    | 1     |
+        +------+-------+
+        | b    | 2     |
+      EOF
+    end
+
+    it "should render the bottom border with all separators and no rows" do
+      @table.style = {:all_separators => true}
+      @table.headings = ['name', 'value']
+      with_separators = @table.render
+      @table.style = {:all_separators => false}
+      with_separators.should eq @table.render
+    end
+
     it "should render a table with fullwidth characters" do
       @table.headings = ['COL 1', 'ＣＯＬ ２', 'COL ３', 'ＣＯＬ４']
       @table << ['中文', 'にっぽんご', '한국어', 'ＡＢＣ']
